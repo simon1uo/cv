@@ -2,7 +2,7 @@ function toAsciiFilename(filename: string) {
   const normalized = filename
     .replace(/[^\x20-\x7E]+/g, '-')
     .replace(/["\\]/g, '')
-    .replace(/[\/:*?<>|]+/g, '-')
+    .replace(/[/:*?<>|]+/g, '-')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
