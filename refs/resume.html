@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>程序员工程师简历模板 V2</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg:      oklch(96% 0.008 252);
+    --surface: oklch(99.1% 0.002 255);
+    --fg:      oklch(23% 0.02 252);
+    --muted:   oklch(50% 0.015 248);
+    --border:  oklch(86% 0.012 248);
+    --accent:  oklch(60% 0.19 255);
+    --accent-soft: oklch(92% 0.03 252);
+
+    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-display-cjk: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+    --font-body-cjk: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+    --font-mono: 'SFMono-Regular', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+    --paper-width: 297mm;
+    --paper-height: 210mm;
+  }
+
+  html,
+  body {
+    margin: 0;
+    background: color-mix(in oklch, var(--bg) 82%, white 18%);
+    color: var(--fg);
+  }
+
+  body {
+    font-family: var(--font-body-cjk);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    position: relative;
+    width: var(--paper-width);
+    min-height: var(--paper-height);
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background-image:
+      linear-gradient(180deg, color-mix(in oklch, var(--surface) 95%, var(--bg) 5%) 0%, color-mix(in oklch, var(--bg) 91%, var(--surface) 9%) 100%);
+  }
+
+  .page::before,
+  .page::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .page::before {
+    background:
+      radial-gradient(circle at 82% 26%, color-mix(in oklch, var(--accent) 14%, transparent) 0, transparent 30%),
+      radial-gradient(circle at 18% 78%, color-mix(in oklch, var(--accent-soft) 78%, transparent) 0, transparent 34%),
+      linear-gradient(90deg, transparent 0, transparent calc(100% - 44mm), color-mix(in oklch, var(--accent) 6%, transparent) calc(100% - 44mm), transparent 100%);
+    opacity: 0.68;
+  }
+
+  .page::after {
+    inset: auto -16mm 34mm auto;
+    width: 112mm;
+    height: 112mm;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, color-mix(in oklch, var(--accent) 11%, transparent) 0, transparent 64%);
+    filter: blur(1px);
+    opacity: 0.85;
+  }
+
+  .resume {
+    position: relative;
+    min-height: var(--paper-height);
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  .topband {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) 34mm;
+    gap: 6mm;
+    padding: 11mm 12mm 7mm;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+    background: color-mix(in oklch, var(--surface) 82%, var(--bg) 18%);
+    position: relative;
+  }
+
+  .topband::after {
+    content: "";
+    position: absolute;
+    left: 12mm;
+    right: 12mm;
+    bottom: -1px;
+    height: 1px;
+    background:
+      linear-gradient(90deg, color-mix(in oklch, var(--accent) 55%, var(--border) 45%) 0 20%, var(--border) 20% 100%);
+  }
+
+  .bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 8mm;
+    padding: 7mm 12mm 10mm;
+  }
+
+  .eyebrow,
+  .label,
+  .period,
+  .tag,
+  .avatar-mark {
+    font-family: var(--font-mono);
+  }
+
+  .eyebrow {
+    font-size: 8.5pt;
+    line-height: 1.3;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .name {
+    margin: 1.6mm 0 0;
+    font-family: var(--font-display-cjk);
+    font-size: 28pt;
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+  }
+
+  .topmeta {
+    display: grid;
+    gap: 3.2mm;
+    min-height: 100%;
+    padding-top: 0.8mm;
+    padding-left: 5mm;
+    border-left: 1px solid color-mix(in oklch, var(--border) 78%, var(--accent) 22%);
+  }
+
+  .entry-copy strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .topmeta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.4mm 5mm;
+    align-content: start;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 7mm;
+    padding: 1.2mm 2.2mm;
+    border: 1px solid var(--border);
+    font-size: 8pt;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background:
+      linear-gradient(180deg, color-mix(in oklch, var(--surface) 85%, var(--accent-soft) 15%) 0%, color-mix(in oklch, var(--surface) 92%, var(--bg) 8%) 100%);
+  }
+
+  .avatar {
+    width: 34mm;
+    aspect-ratio: 1 / 1.18;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(180deg, color-mix(in oklch, var(--surface) 92%, var(--accent-soft) 8%) 0%, color-mix(in oklch, var(--bg) 86%, var(--surface) 14%) 100%);
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .avatar::before {
+    content: "";
+    position: absolute;
+    inset: 4mm;
+    border: 1px solid color-mix(in oklch, var(--border) 56%, var(--accent) 44%);
+  }
+
+  .avatar-figure {
+    width: 15mm;
+    height: 18mm;
+    border: 1px solid color-mix(in oklch, var(--muted) 60%, var(--accent) 40%);
+    border-radius: 999px 999px 8px 8px;
+    position: relative;
+  }
+
+  .avatar-figure::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -7mm;
+    width: 10mm;
+    height: 10mm;
+    transform: translateX(-50%);
+    border: 1px solid color-mix(in oklch, var(--muted) 60%, var(--accent) 40%);
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .avatar-mark {
+    position: absolute;
+    bottom: 3mm;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 7.7pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .column {
+    display: grid;
+    gap: 5mm;
+    align-content: start;
+  }
+
+  .section {
+    display: grid;
+    gap: 2.2mm;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 3mm;
+    padding-top: 1mm;
+    border-top: 1px solid var(--border);
+    position: relative;
+  }
+
+  .section-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 14mm;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .section-index {
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .section-title h2 {
+    margin: 0;
+    font-family: var(--font-display-cjk);
+    font-size: 13pt;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .grid-pairs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3mm 5mm;
+  }
+
+  .top-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.8mm 4mm;
+    margin-top: 0.2mm;
+  }
+
+  .item {
+    display: grid;
+    gap: 0.8mm;
+  }
+
+  .label {
+    font-size: 7.8pt;
+    line-height: 1.3;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .value,
+  .entry-copy,
+  .bullet-list li,
+  .summary,
+  .stack,
+  .note {
+    font-size: 9.2pt;
+    line-height: 1.46;
+  }
+
+  .summary,
+  .value,
+  .entry-copy {
+    color: var(--fg);
+  }
+
+  .muted,
+  .stack,
+  .note {
+    color: var(--muted);
+  }
+
+  .placeholder {
+    color: color-mix(in oklch, var(--muted) 84%, var(--bg) 16%);
+  }
+
+  .entry-list,
+  .project-list,
+  .stack-list {
+    display: grid;
+    gap: 3.6mm;
+  }
+
+  .entry,
+  .project,
+  .skill-block {
+    display: grid;
+    gap: 1.2mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .entry + .entry,
+  .project + .project {
+    padding-top: 3.2mm;
+    border-top: 1px solid color-mix(in oklch, var(--border) 82%, var(--bg) 18%);
+  }
+
+  .entry-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3mm;
+    align-items: baseline;
+  }
+
+  .role-line,
+  .project-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1.6mm;
+  }
+
+  .role,
+  .project-name {
+    font-family: var(--font-display-cjk);
+    font-size: 11pt;
+    line-height: 1.18;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .company,
+  .project-kind {
+    font-size: 8.9pt;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+
+  .period {
+    font-size: 8pt;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .bullet-list {
+    margin: 0;
+    padding-left: 4.2mm;
+    display: grid;
+    gap: 1mm;
+  }
+
+  .bullet-list li::marker {
+    color: var(--accent);
+  }
+
+  .skill-block {
+    padding-top: 0.6mm;
+  }
+
+  .skill-title {
+    margin: 0;
+    font-family: var(--font-display-cjk);
+    font-size: 10.2pt;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .callout {
+    padding: 3mm 3.3mm;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(180deg, color-mix(in oklch, var(--surface) 88%, var(--accent-soft) 12%) 0%, color-mix(in oklch, var(--surface) 94%, var(--bg) 6%) 100%);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .callout p {
+    margin: 0;
+    font-size: 8.9pt;
+    line-height: 1.48;
+    color: var(--muted);
+  }
+
+  .callout p + p {
+    margin-top: 1.2mm;
+  }
+
+  @media screen {
+    body {
+      padding: 24px;
+    }
+
+    .page {
+      box-shadow: 0 20px 50px color-mix(in oklch, var(--fg) 12%, transparent);
+    }
+  }
+
+  @media print {
+    body {
+      padding: 0;
+      background: var(--bg);
+    }
+
+    .page {
+      margin: 0;
+      border: none;
+      box-shadow: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <main class="resume">
+      <header class="topband">
+        <section>
+          <div class="eyebrow">Engineer Resume / V2</div>
+          <h1 class="name">[你的姓名]</h1>
+        </section>
+
+        <section class="topmeta">
+          <div class="topmeta-grid">
+            <div class="item">
+              <div class="label">Phone</div>
+              <div class="value placeholder">[手机号]</div>
+            </div>
+            <div class="item">
+              <div class="label">Email</div>
+              <div class="value placeholder">[邮箱]</div>
+            </div>
+            <div class="item">
+              <div class="label">Links</div>
+              <div class="value placeholder">[GitHub / 博客 / LinkedIn / 掘金]</div>
+            </div>
+            <div class="item">
+              <div class="label">Status</div>
+              <div class="value placeholder">[在职 / 离职] · [可到岗时间]</div>
+            </div>
+          </div>
+          <div class="top-tags">
+            <span class="tag placeholder">[前端 / 后端 / 全栈 / 平台]</span>
+            <span class="tag placeholder">[Base 城市]</span>
+            <span class="tag placeholder">[到岗时间]</span>
+          </div>
+        </section>
+
+        <aside class="avatar" aria-label="头像占位">
+          <div class="avatar-figure" aria-hidden="true"></div>
+          <div class="avatar-mark">Photo</div>
+        </aside>
+      </header>
+
+      <section class="bottom">
+        <div class="column">
+          <section class="section">
+            <div class="section-title">
+              <span class="section-index">01</span>
+              <h2>工作经历</h2>
+            </div>
+            <div class="entry-list">
+              <article class="entry">
+                <div class="entry-head">
+                  <div class="role-line">
+                    <div class="role">[岗位名称]</div>
+                    <div class="company">@ [公司名称]</div>
+                  </div>
+                  <div class="period">[2022.07 - 至今]</div>
+                </div>
+                <div class="entry-copy placeholder">[一句话说明职责边界：负责什么系统、服务谁、复杂度来自哪里。]</div>
+                <ul class="bullet-list">
+                  <li class="placeholder">[动作] 你推动了哪项架构、流程或体验层面的关键改造。</li>
+                  <li class="placeholder">[判断] 说明你做过的权衡，例如稳定性、成本、性能或协作效率之间的取舍。</li>
+                  <li class="placeholder">[结果] 优先放真实结果；没有量化时，就写清楚具体改善了什么。</li>
+                </ul>
+              </article>
+
+              <article class="entry">
+                <div class="entry-head">
+                  <div class="role-line">
+                    <div class="role">[上一段岗位名称]</div>
+                    <div class="company">@ [上一家公司]</div>
+                  </div>
+                  <div class="period">[2020.07 - 2022.06]</div>
+                </div>
+                <div class="entry-copy placeholder">[这段经历尽量补足另一种能力，不要和上一段重复写同一件事。]</div>
+                <ul class="bullet-list">
+                  <li class="placeholder">[如果是校招或实习，可聚焦一段核心项目、系统模块或专项优化。]</li>
+                  <li class="placeholder">[如果是业务研发，可强调跨团队协作、交付节奏和问题闭环能力。]</li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <span class="section-index">02</span>
+              <h2>项目经历</h2>
+            </div>
+            <div class="project-list">
+              <article class="project">
+                <div class="project-head">
+                  <div class="project-name">[项目名称 A]</div>
+                  <div class="project-kind">[核心系统 / 平台能力 / 商业项目]</div>
+                </div>
+                <div class="note placeholder">[一句话解释它为什么值得放进简历，以及它和目标岗位的关系。]</div>
+                <ul class="bullet-list">
+                  <li class="placeholder">[角色] 你负责的部分，是否主导方案、推进落地或做关键取舍。</li>
+                  <li class="placeholder">[动作] 写可验证的工程动作，例如链路拆分、指标补齐、缓存策略、构建治理。</li>
+                  <li class="placeholder">[结果] 收束成一条明确结论，优先真实指标，其次真实反馈。</li>
+                </ul>
+                <div class="stack placeholder">Stack: [TypeScript / React / Node.js / PostgreSQL / Docker]</div>
+              </article>
+
+              <article class="project">
+                <div class="project-head">
+                  <div class="project-name">[项目名称 B]</div>
+                  <div class="project-kind">[性能优化 / AI 应用 / 数据平台 / 开源项目]</div>
+                </div>
+                <div class="note placeholder">[第二个项目尽量和第一个形成互补，说明你不是只会一种类型的工作。]</div>
+                <ul class="bullet-list">
+                  <li class="placeholder">[如果没有第二个完整项目，可以换成开源维护、内部平台建设或技术写作。]</li>
+                  <li class="placeholder">[同样避免空泛描述，优先写判断、机制、影响范围。]</li>
+                </ul>
+                <div class="stack placeholder">Stack: [Go / Kafka / Redis / Kubernetes / Prometheus]</div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="section">
+            <div class="section-title">
+              <span class="section-index">03</span>
+              <h2>专业技能</h2>
+            </div>
+            <div class="stack-list">
+              <article class="skill-block">
+                <h3 class="skill-title">Languages & Runtime</h3>
+                <div class="value placeholder">[JavaScript / TypeScript / Go / Java / Python / Rust]</div>
+              </article>
+              <article class="skill-block">
+                <h3 class="skill-title">Frameworks & Product</h3>
+                <div class="value placeholder">[React / Next.js / Node.js / Spring Boot / Django / Gin]</div>
+              </article>
+              <article class="skill-block">
+                <h3 class="skill-title">Infra & Delivery</h3>
+                <div class="value placeholder">[MySQL / PostgreSQL / Redis / Kafka / Docker / Kubernetes / CI/CD]</div>
+              </article>
+              <article class="skill-block">
+                <h3 class="skill-title">Engineering Focus</h3>
+                <div class="value placeholder">[性能优化 / 可观测性 / 研发效能 / 架构治理 / AI 工作流]</div>
+              </article>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <span class="section-index">04</span>
+              <h2>教育经历</h2>
+            </div>
+            <div class="entry">
+              <div class="entry-head">
+                <div class="role-line">
+                  <div class="role">[学校名称]</div>
+                  <div class="company">[专业] · [学历]</div>
+                </div>
+                <div class="period">[2018.09 - 2022.06]</div>
+              </div>
+              <div class="entry-copy placeholder">[奖项 / 绩点 / 课程 / 研究方向，最多一到两条，不要挤占工程经历空间。]</div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <span class="section-index">05</span>
+              <h2>补充信息</h2>
+            </div>
+            <div class="callout">
+              <p>先替换顶部身份栏、最近一段工作、一个最强项目，再看页面是否仍然留白均衡。</p>
+              <p>如果需要 ATS 友好版本，可把项目说明再压短一档，保留关键词密度，减少修辞句。</p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
