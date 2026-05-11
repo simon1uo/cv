@@ -228,11 +228,19 @@
   color: oklch(38% 0.12 20);
 }
 
-.page {
+.page-preview {
   position: relative;
+  width: min(100%, 210mm);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto;
+}
+
+.page {
+  position: absolute;
+  inset: 0 auto auto 0;
   width: 210mm;
   height: 297mm;
-  margin: 0 auto;
+  margin: 0;
   background: var(--bg);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -243,6 +251,8 @@
       color-mix(in oklch, var(--bg) 91%, var(--surface) 9%) 100%
     );
   box-shadow: 0 20px 50px color-mix(in oklch, var(--fg) 12%, transparent);
+  transform: scale(var(--page-scale, 1));
+  transform-origin: top left;
 }
 
 .page::before,
@@ -786,30 +796,7 @@
     flex-direction: column;
   }
 
-  .page {
-    width: 100%;
-    height: auto;
-    min-height: auto;
-  }
-
-  .topband,
-  .bottom,
-  .entry-head,
-  .topmeta-grid,
   .editor-grid {
     grid-template-columns: 1fr;
-  }
-
-  .topband {
-    padding: 24px 18px 18px;
-  }
-
-  .bottom {
-    padding: 18px;
-  }
-
-  .avatar {
-    width: 100%;
-    max-width: 132px;
   }
 }

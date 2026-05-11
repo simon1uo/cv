@@ -5,6 +5,7 @@ import { MarkdownContent } from './MarkdownContent'
 import { cloneResumeData, resumeData, type ResumeData } from './resumeData'
 
 const RESUME_DRAFT_STORAGE_KEY = 'resume-workspace-draft'
+const A4_PAGE_WIDTH_PX = (210 / 25.4) * 96
 
 function createDefaultDraft() {
   return cloneResumeData(resumeData)
@@ -44,11 +45,44 @@ function App() {
   const [draft, setDraft] = useState<ResumeData>(loadResumeDraft)
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
+  const [pageScale, setPageScale] = useState(1)
   const exportRootRef = useRef<HTMLElement | null>(null)
+  const pageViewportRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     window.localStorage.setItem(RESUME_DRAFT_STORAGE_KEY, JSON.stringify(draft))
   }, [draft])
+
+  useEffect(() => {
+    const viewport = pageViewportRef.current
+
+    if (!viewport) {
+      return
+    }
+
+    const updatePageScale = () => {
+      setPageScale(Math.min(1, viewport.clientWidth / A4_PAGE_WIDTH_PX))
+    }
+
+    updatePageScale()
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updatePageScale)
+      return () => window.removeEventListener('resize', updatePageScale)
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      updatePageScale()
+    })
+
+    resizeObserver.observe(viewport)
+    window.addEventListener('resize', updatePageScale)
+
+    return () => {
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', updatePageScale)
+    }
+  }, [])
 
   function buildExportStyles() {
     return Array.from(document.styleSheets)
@@ -428,152 +462,158 @@ function App() {
           </div>
         </aside>
 
-        <article
-          ref={exportRootRef}
-          className="resume-page page"
-          aria-label="A4 简历页面"
-          data-export-root="resume"
+        <div
+          ref={pageViewportRef}
+          className="page-preview"
+          style={{ '--page-scale': String(pageScale) } as React.CSSProperties}
         >
-          <main className="resume">
-            <header className="topband">
-              <section>
-                <div className="eyebrow">{draft.basics.eyebrow}</div>
-                <h2 className="name">{draft.basics.name}</h2>
-                <p className="role-summary">{draft.basics.role}</p>
-              </section>
+          <article
+            ref={exportRootRef}
+            className="resume-page page"
+            aria-label="A4 简历页面"
+            data-export-root="resume"
+          >
+            <main className="resume">
+              <header className="topband">
+                <section>
+                  <div className="eyebrow">{draft.basics.eyebrow}</div>
+                  <h2 className="name">{draft.basics.name}</h2>
+                  <p className="role-summary">{draft.basics.role}</p>
+                </section>
 
-              <section className="topmeta">
-                <div className="topmeta-grid">
-                  <div className="item">
-                    <div className="label">Phone</div>
-                    <div className="value">{draft.basics.phone}</div>
+                <section className="topmeta">
+                  <div className="topmeta-grid">
+                    <div className="item">
+                      <div className="label">Phone</div>
+                      <div className="value">{draft.basics.phone}</div>
+                    </div>
+                    <div className="item">
+                      <div className="label">Email</div>
+                      <div className="value">{draft.basics.email}</div>
+                    </div>
+                    <div className="item">
+                      <div className="label">Links</div>
+                      <div className="value">{draft.basics.links}</div>
+                    </div>
+                    <div className="item">
+                      <div className="label">Status</div>
+                      <div className="value">{draft.basics.status}</div>
+                    </div>
                   </div>
-                  <div className="item">
-                    <div className="label">Email</div>
-                    <div className="value">{draft.basics.email}</div>
+
+                  <div className="top-tags" aria-label="能力标签">
+                    <span className="tag">{draft.basics.location}</span>
+                    {draft.highlights.map((item) => (
+                      <span className="tag" key={item}>
+                        {item}
+                      </span>
+                    ))}
                   </div>
-                  <div className="item">
-                    <div className="label">Links</div>
-                    <div className="value">{draft.basics.links}</div>
+                </section>
+
+                <aside className="avatar" aria-label="头像占位">
+                  <div className="avatar-figure" aria-hidden="true"></div>
+                  <div className="avatar-mark">Photo</div>
+                </aside>
+              </header>
+
+              <section className="bottom">
+                <section className="section">
+                  <div className="section-title">
+                    <span className="section-index">01</span>
+                    <h2>工作经历</h2>
                   </div>
-                  <div className="item">
-                    <div className="label">Status</div>
-                    <div className="value">{draft.basics.status}</div>
-                  </div>
-                </div>
 
-                <div className="top-tags" aria-label="能力标签">
-                  <span className="tag">{draft.basics.location}</span>
-                  {draft.highlights.map((item) => (
-                    <span className="tag" key={item}>
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </section>
-
-              <aside className="avatar" aria-label="头像占位">
-                <div className="avatar-figure" aria-hidden="true"></div>
-                <div className="avatar-mark">Photo</div>
-              </aside>
-            </header>
-
-            <section className="bottom">
-              <section className="section">
-                <div className="section-title">
-                  <span className="section-index">01</span>
-                  <h2>工作经历</h2>
-                </div>
-
-                <div className="entry-list">
-                  {draft.experience.map((item) => (
-                    <article className="entry" key={`${item.company}-${item.period}`}>
-                      <div className="entry-head">
-                        <div className="role-line">
-                          <div className="role">{item.role}</div>
-                          <div className="company">@ {item.company}</div>
+                  <div className="entry-list">
+                    {draft.experience.map((item) => (
+                      <article className="entry" key={`${item.company}-${item.period}`}>
+                        <div className="entry-head">
+                          <div className="role-line">
+                            <div className="role">{item.role}</div>
+                            <div className="company">@ {item.company}</div>
+                          </div>
+                          <div className="period">{item.period}</div>
                         </div>
-                        <div className="period">{item.period}</div>
-                      </div>
 
-                      <MarkdownContent
-                        className="markdown-content markdown-bullets"
-                        content={item.bulletsMarkdown}
-                      />
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="section">
-                <div className="section-title">
-                  <span className="section-index">02</span>
-                  <h2>代表项目</h2>
-                </div>
-
-                <div className="project-list">
-                  {draft.projects.map((project) => (
-                    <article className="project" key={project.name}>
-                      <div className="project-head">
-                        <div className="project-name">{project.name}</div>
-                        <div className="project-kind">{project.kind}</div>
-                      </div>
-                      <MarkdownContent
-                        className="entry-copy markdown-content markdown-copy"
-                        content={project.summaryMarkdown}
-                      />
-                      <MarkdownContent
-                        className="markdown-content markdown-bullets"
-                        content={project.bulletsMarkdown}
-                      />
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="section">
-                <div className="section-title">
-                  <span className="section-index">03</span>
-                  <h2>核心能力</h2>
-                </div>
-
-                <div className="stack-list">
-                  {draft.skills.map((skill) => (
-                    <article className="skill-block" key={skill.title}>
-                      <h3 className="skill-title">{skill.title}</h3>
-                      <div className="top-tags">
-                        {skill.items.map((item) => (
-                          <span className="tag" key={item}>
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="section">
-                <div className="section-title">
-                  <span className="section-index">04</span>
-                  <h2>教育背景</h2>
-                </div>
-
-                <div className="callout">
-                  <div className="stack">
-                    <strong>{draft.education.school}</strong>
+                        <MarkdownContent
+                          className="markdown-content markdown-bullets"
+                          content={item.bulletsMarkdown}
+                        />
+                      </article>
+                    ))}
                   </div>
-                  <div className="stack">{draft.education.degree}</div>
-                  <div className="note">{draft.education.period}</div>
-                  <MarkdownContent
-                    className="markdown-content markdown-copy"
-                    content={draft.education.note}
-                  />
-                </div>
+                </section>
+
+                <section className="section">
+                  <div className="section-title">
+                    <span className="section-index">02</span>
+                    <h2>代表项目</h2>
+                  </div>
+
+                  <div className="project-list">
+                    {draft.projects.map((project) => (
+                      <article className="project" key={project.name}>
+                        <div className="project-head">
+                          <div className="project-name">{project.name}</div>
+                          <div className="project-kind">{project.kind}</div>
+                        </div>
+                        <MarkdownContent
+                          className="entry-copy markdown-content markdown-copy"
+                          content={project.summaryMarkdown}
+                        />
+                        <MarkdownContent
+                          className="markdown-content markdown-bullets"
+                          content={project.bulletsMarkdown}
+                        />
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="section">
+                  <div className="section-title">
+                    <span className="section-index">03</span>
+                    <h2>核心能力</h2>
+                  </div>
+
+                  <div className="stack-list">
+                    {draft.skills.map((skill) => (
+                      <article className="skill-block" key={skill.title}>
+                        <h3 className="skill-title">{skill.title}</h3>
+                        <div className="top-tags">
+                          {skill.items.map((item) => (
+                            <span className="tag" key={item}>
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="section">
+                  <div className="section-title">
+                    <span className="section-index">04</span>
+                    <h2>教育背景</h2>
+                  </div>
+
+                  <div className="callout">
+                    <div className="stack">
+                      <strong>{draft.education.school}</strong>
+                    </div>
+                    <div className="stack">{draft.education.degree}</div>
+                    <div className="note">{draft.education.period}</div>
+                    <MarkdownContent
+                      className="markdown-content markdown-copy"
+                      content={draft.education.note}
+                    />
+                  </div>
+                </section>
               </section>
-            </section>
-          </main>
-        </article>
+            </main>
+          </article>
+        </div>
       </section>
     </main>
   )
