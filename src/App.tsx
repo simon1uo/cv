@@ -62,7 +62,6 @@ function App() {
         <article
           ref={resumeRef}
           className="resume-page page"
-          aria-label="A4 简历页面"
           data-export-root="resume"
         >
           <main className="resume">

@@ -144,14 +144,13 @@
 
 .page::before {
   background:
-    radial-gradient(circle at 82% 18%, color-mix(in oklch, var(--accent) 14%, transparent) 0, transparent 32%),
-    radial-gradient(circle at 18% 86%, color-mix(in oklch, var(--accent-soft) 82%, transparent) 0, transparent 34%),
+    radial-gradient(120mm 92mm at 84% 16%, color-mix(in oklch, var(--accent) 12%, transparent) 0%, transparent 64%),
+    radial-gradient(128mm 104mm at 16% 84%, color-mix(in oklch, var(--accent-soft) 88%, transparent) 0%, transparent 68%),
     linear-gradient(
       180deg,
-      transparent 0,
-      transparent 82%,
-      color-mix(in oklch, var(--accent) 6%, transparent) 82%,
-      transparent 100%
+      color-mix(in oklch, var(--surface) 8%, transparent) 0%,
+      transparent 38%,
+      color-mix(in oklch, var(--accent) 5%, transparent) 100%
     );
   opacity: 0.75;
 }
@@ -520,43 +519,6 @@
 
   .workspace-note {
     position: static;
-  }
-}
-
-@media (max-width: 900px) {
-  .app-shell {
-    padding-inline: 12px;
-  }
-
-  .topbar {
-    align-items: start;
-    flex-direction: column;
-  }
-
-  .page {
-    width: 100%;
-    height: auto;
-    min-height: auto;
-  }
-
-  .topband,
-  .bottom,
-  .entry-head,
-  .topmeta-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .topband {
-    padding: 24px 18px 18px;
-  }
-
-  .bottom {
-    padding: 18px;
-  }
-
-  .avatar {
-    width: 100%;
-    max-width: 132px;
   }
 }
 
