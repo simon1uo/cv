@@ -15,8 +15,8 @@ const DEVTOOLS_ACTIVE_PORT_FILE = 'DevToolsActivePort'
 const DEVTOOLS_TIMEOUT_MS = 15_000
 
 export const REQUIRED_FONTS = [
-  { family: 'Resume Sans CJK', weight: '400', sample: '简历工作台A4' },
-  { family: 'Resume Sans CJK', weight: '700', sample: '张明远工作经历' },
+  { family: 'MiSans', weight: '400', sample: '简历工作台A4' },
+  { family: 'MiSans', weight: '700', sample: '张明远工作经历' },
   { family: 'Resume Mono', weight: '400', sample: 'Resume Workspace 2026' },
 ] as const
 
@@ -108,13 +108,13 @@ function escapeHtmlAttribute(value: string) {
 
 function buildExportFontFaceCss(baseHref: string) {
   const origin = new URL(baseHref).origin
-  const sans400Url = new URL('/fonts/resume-sans-cjk-400.ttf', origin).toString()
-  const sans700Url = new URL('/fonts/resume-sans-cjk-700.ttf', origin).toString()
+  const sans400Url = new URL('/fonts/misans-regular.ttf', origin).toString()
+  const sans700Url = new URL('/fonts/misans-bold.ttf', origin).toString()
   const mono400Url = new URL('/fonts/resume-mono-400.ttf', origin).toString()
 
   return `
 @font-face {
-  font-family: 'Resume Sans CJK';
+  font-family: 'MiSans';
   src: url('${sans400Url}') format('truetype');
   font-style: normal;
   font-weight: 400;
@@ -122,7 +122,7 @@ function buildExportFontFaceCss(baseHref: string) {
 }
 
 @font-face {
-  font-family: 'Resume Sans CJK';
+  font-family: 'MiSans';
   src: url('${sans700Url}') format('truetype');
   font-style: normal;
   font-weight: 700;

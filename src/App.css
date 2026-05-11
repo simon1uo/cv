@@ -524,10 +524,10 @@
   width: 210mm;
   height: 297mm;
   overflow: hidden;
-  --font-display: 'Resume Sans CJK';
-  --font-body: 'Resume Sans CJK';
-  --font-display-cjk: 'Resume Sans CJK';
-  --font-body-cjk: 'Resume Sans CJK';
+  --font-display: 'MiSans';
+  --font-body: 'MiSans';
+  --font-display-cjk: 'MiSans';
+  --font-body-cjk: 'MiSans';
   --font-mono: 'Resume Mono';
 }
 

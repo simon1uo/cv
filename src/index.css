@@ -12,10 +12,10 @@
   --accent: oklch(60% 0.19 255);
   --accent-soft: oklch(92% 0.03 252);
 
-  --font-display: 'Resume Sans CJK', var(--font-fallback-sans);
-  --font-body: 'Resume Sans CJK', var(--font-fallback-sans);
-  --font-display-cjk: 'Resume Sans CJK', var(--font-fallback-sans);
-  --font-body-cjk: 'Resume Sans CJK', var(--font-fallback-sans);
+  --font-display: 'MiSans', var(--font-fallback-sans);
+  --font-body: 'MiSans', var(--font-fallback-sans);
+  --font-display-cjk: 'MiSans', var(--font-fallback-sans);
+  --font-body-cjk: 'MiSans', var(--font-fallback-sans);
   --font-mono: 'Resume Mono', var(--font-fallback-mono);
 
   font-family: var(--font-body-cjk);
@@ -32,16 +32,16 @@
 }
 
 @font-face {
-  font-family: 'Resume Sans CJK';
-  src: url('/fonts/resume-sans-cjk-400.ttf') format('truetype');
+  font-family: 'MiSans';
+  src: url('/fonts/misans-regular.ttf') format('truetype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Resume Sans CJK';
-  src: url('/fonts/resume-sans-cjk-700.ttf') format('truetype');
+  font-family: 'MiSans';
+  src: url('/fonts/misans-bold.ttf') format('truetype');
   font-style: normal;
   font-weight: 700;
   font-display: swap;
