@@ -69,12 +69,6 @@ body {
   background: color-mix(in oklch, var(--bg) 82%, white 18%);
 }
 
-button,
-p,
-li,
-span {
-  font: inherit;
-}
 
 p,
 li {
