@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { ensurePreviewSession, exportResumePdf } from './pdfExport'
+import { exportResumePdf } from './pdfExport'
 import { MarkdownContent } from './MarkdownContent'
 import { cloneResumeData, resumeData, type ResumeData } from './resumeData'
 
@@ -44,15 +44,26 @@ function App() {
   const [draft, setDraft] = useState<ResumeData>(loadResumeDraft)
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
-  const previewPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
-
-  useEffect(() => {
-    void ensurePreviewSession(previewPath).catch(() => undefined)
-  }, [previewPath])
+  const exportRootRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     window.localStorage.setItem(RESUME_DRAFT_STORAGE_KEY, JSON.stringify(draft))
   }, [draft])
+
+  function buildExportStyles() {
+    return Array.from(document.styleSheets)
+      .map((sheet) => {
+        try {
+          return Array.from(sheet.cssRules)
+            .map((rule) => rule.cssText)
+            .join('\n')
+        } catch {
+          return ''
+        }
+      })
+      .filter(Boolean)
+      .join('\n')
+  }
 
   function updateBasicsField(field: keyof ResumeData['basics'], value: string) {
     setDraft((current) => ({
@@ -140,7 +151,18 @@ function App() {
     setExportError('')
 
     try {
-      await exportResumePdf(previewPath, `${draft.basics.name.toLowerCase().replace(/\s+/g, '-')}-resume`)
+      const exportRoot = exportRootRef.current
+
+      if (!exportRoot) {
+        throw new Error('Resume export root was not found.')
+      }
+
+      await exportResumePdf({
+        title: `${draft.basics.name.toLowerCase().replace(/\s+/g, '-')}-resume`,
+        html: exportRoot.outerHTML,
+        styles: buildExportStyles(),
+        baseHref: window.location.href,
+      })
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'PDF export failed.')
     } finally {
@@ -407,6 +429,7 @@ function App() {
         </aside>
 
         <article
+          ref={exportRootRef}
           className="resume-page page"
           aria-label="A4 简历页面"
           data-export-root="resume"

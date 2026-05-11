@@ -1,13 +1,10 @@
 const PDF_EXPORT_ENDPOINT = '/api/export-pdf'
-const PREVIEW_SESSION_ENDPOINT = '/api/preview-session'
 
 type PdfExportPayload = {
-  previewPath: string
   title: string
-}
-
-type PreviewSessionPayload = {
-  previewPath: string
+  html: string
+  styles: string
+  baseHref: string
 }
 
 function buildPreviewHeaders() {
@@ -37,25 +34,7 @@ function triggerFileDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(blobUrl)
 }
 
-export async function ensurePreviewSession(previewPath: string) {
-  const payload: PreviewSessionPayload = { previewPath }
-  const response = await fetch(PREVIEW_SESSION_ENDPOINT, {
-    method: 'POST',
-    headers: buildPreviewHeaders(),
-    body: JSON.stringify(payload),
-  })
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response))
-  }
-}
-
-export async function exportResumePdf(previewPath: string, title: string) {
-  const payload: PdfExportPayload = {
-    previewPath,
-    title,
-  }
-
+export async function exportResumePdf(payload: PdfExportPayload) {
   const response = await fetch(PDF_EXPORT_ENDPOINT, {
     method: 'POST',
     headers: buildPreviewHeaders(),
@@ -67,5 +46,5 @@ export async function exportResumePdf(previewPath: string, title: string) {
   }
 
   const pdfBlob = await response.blob()
-  triggerFileDownload(pdfBlob, `${title}.pdf`)
+  triggerFileDownload(pdfBlob, `${payload.title}.pdf`)
 }

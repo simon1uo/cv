@@ -9,13 +9,28 @@ import {
 import { PreviewSessionError } from './previewSession'
 
 describe('pdf export service', () => {
-  test('accepts minimal export payload without html or styles', () => {
-    const payload = parseExportPayload(JSON.stringify({ previewPath: '/resume?mode=preview', title: 'resume' }))
+  test('accepts export payload with current html snapshot', () => {
+    const payload = parseExportPayload(
+      JSON.stringify({
+        title: 'resume',
+        html: '<article data-export-root="resume">latest</article>',
+        styles: '.page { width: 210mm; }',
+        baseHref: 'http://127.0.0.1:4173/',
+      }),
+    )
 
     expect(payload).toEqual({
-      previewPath: '/resume?mode=preview',
       title: 'resume',
+      html: '<article data-export-root="resume">latest</article>',
+      styles: '.page { width: 210mm; }',
+      baseHref: 'http://127.0.0.1:4173/',
     })
+  })
+
+  test('rejects export payloads without html', () => {
+    expect(() =>
+      parseExportPayload(JSON.stringify({ title: 'resume', baseHref: 'http://127.0.0.1:4173/' })),
+    ).toThrowError('html is required.')
   })
 
   test('uses explicit preview origin header before referer', () => {

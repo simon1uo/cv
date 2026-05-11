@@ -56,6 +56,16 @@ async function waitForDevToolsPort(userDataDir: string) {
 
 async function waitForFonts(page: Page) {
   const result = await page.evaluate(async (requiredFonts) => {
+    await Promise.all(
+      requiredFonts.map(async ({ family, weight, sample }) => {
+        try {
+          await document.fonts.load(`${weight} 16px "${family}"`, sample)
+        } catch {
+          // Ignore individual font load failures and let the final check decide.
+        }
+      }),
+    )
+
     await document.fonts.ready
 
     const missing = requiredFonts.filter(({ family, weight, sample }) => {
@@ -65,16 +75,19 @@ async function waitForFonts(page: Page) {
     return { missing }
   }, REQUIRED_FONTS)
 
-  if (result.missing.length > 0) {
-    const fontNames = result.missing.map(({ family, weight }) => `${family}:${weight}`).join(', ')
-    throw new PreviewSessionError(412, 'fonts_not_ready', `Required preview fonts did not load: ${fontNames}.`)
-  }
+  return result.missing
 }
 
 async function waitForVisualStability(page: Page) {
   await page.waitForLoadState('domcontentloaded')
   await page.waitForLoadState('networkidle')
-  await waitForFonts(page)
+  const missingFonts = await waitForFonts(page)
+
+  if (missingFonts.length > 0) {
+    const fontNames = missingFonts.map(({ family, weight }) => `${family}:${weight}`).join(', ')
+    console.warn(`[pdf] Continuing export with fallback fonts because custom fonts did not load: ${fontNames}`)
+  }
+
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
@@ -84,78 +97,46 @@ async function waitForVisualStability(page: Page) {
   })
 }
 
-async function setExportMode(page: Page, enabled: boolean) {
-  await page.evaluate(
-    function ({
-      isEnabled,
-      exportRootSelector,
-      placeholderId,
-    }: {
-      isEnabled: boolean
-      exportRootSelector: string
-      placeholderId: string
-    }) {
-      const root = document.documentElement
-      const body = document.body
-      const exportStateKey = '__cvExportState'
+function escapeHtmlAttribute(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
 
-      if (isEnabled) {
-        const exportRoot = document.querySelector<HTMLElement>(exportRootSelector)
+function buildExportFontFaceCss(baseHref: string) {
+  const origin = new URL(baseHref).origin
+  const sans400Url = new URL('/fonts/resume-sans-cjk-400.ttf', origin).toString()
+  const sans700Url = new URL('/fonts/resume-sans-cjk-700.ttf', origin).toString()
+  const mono400Url = new URL('/fonts/resume-mono-400.ttf', origin).toString()
 
-        if (!exportRoot) {
-          throw new Error('resume-page export root was not found.')
-        }
+  return `
+@font-face {
+  font-family: 'Resume Sans CJK';
+  src: url('${sans400Url}') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
 
-        if (!(window as Window & { [key: string]: unknown })[exportStateKey]) {
-          const placeholder = document.createElement('div')
-          const detachedBodyChildren = document.createDocumentFragment()
+@font-face {
+  font-family: 'Resume Sans CJK';
+  src: url('${sans700Url}') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 
-          placeholder.id = placeholderId
-          placeholder.hidden = true
-          exportRoot.parentElement?.insertBefore(placeholder, exportRoot)
-          document.body.append(exportRoot)
-
-          for (const child of Array.from(body.childNodes)) {
-            if (child !== exportRoot) {
-              detachedBodyChildren.append(child)
-            }
-          }
-
-          ;(window as Window & { [key: string]: unknown })[exportStateKey] = {
-            detachedBodyChildren,
-            placeholder,
-          }
-        }
-
-        exportRoot.dataset.exportIsolated = 'true'
-        root.dataset.exportMode = 'pdf'
-        return
-      }
-
-      const isolatedRoot = document.querySelector<HTMLElement>(`${exportRootSelector}[data-export-isolated="true"]`)
-      const exportState = (window as Window & { [key: string]: unknown })[exportStateKey] as
-        | {
-            detachedBodyChildren: DocumentFragment
-            placeholder: HTMLDivElement
-          }
-        | undefined
-
-      if (isolatedRoot && exportState) {
-        body.append(exportState.detachedBodyChildren)
-        exportState.placeholder.parentElement?.insertBefore(isolatedRoot, exportState.placeholder)
-        exportState.placeholder.remove()
-        isolatedRoot.removeAttribute('data-export-isolated')
-      }
-
-      delete (window as Window & { [key: string]: unknown })[exportStateKey]
-      delete root.dataset.exportMode
-    },
-    {
-      isEnabled: enabled,
-      exportRootSelector: '[data-export-root="resume"]',
-      placeholderId: 'resume-export-placeholder',
-    },
-  )
+@font-face {
+  font-family: 'Resume Mono';
+  src: url('${mono400Url}') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+`
 }
 
 export class PreviewSessionManager {
@@ -242,21 +223,6 @@ export class PreviewSessionManager {
     return this.contextPromise
   }
 
-  private async getExistingPreviewPage(previewUrl: string) {
-    if (!this.browserPromise) {
-      throw new PreviewSessionError(503, 'browser_not_ready', 'Browser preview session has not been started.')
-    }
-
-    const context = await this.getContext()
-    const page = context.pages().find((existingPage) => existingPage.url() === previewUrl)
-
-    if (!page) {
-      throw new PreviewSessionError(404, 'preview_page_not_found', 'Preview page was not found in the managed browser session.')
-    }
-
-    return page
-  }
-
   async ensurePreviewPage(previewUrl: string) {
     const context = await this.getContext()
     const existingPage =
@@ -271,11 +237,37 @@ export class PreviewSessionManager {
     return existingPage
   }
 
-  async exportPdf(previewUrl: string) {
-    const page = await this.getExistingPreviewPage(previewUrl)
+  async exportHtmlPdf({
+    html,
+    styles,
+    baseHref,
+  }: {
+    html: string
+    styles: string
+    baseHref: string
+  }) {
+    const context = await this.getContext()
+    const page = await context.newPage()
+    const safeBaseHref = escapeHtmlAttribute(baseHref)
+    const exportFontFaceCss = buildExportFontFaceCss(baseHref)
 
+    await page.goto(baseHref, { waitUntil: 'domcontentloaded' })
+
+    await page.setContent(
+      `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <base href="${safeBaseHref}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>${exportFontFaceCss}</style>
+    <style>${styles}</style>
+  </head>
+  <body>${html}</body>
+</html>`,
+      { waitUntil: 'networkidle' },
+    )
     await page.emulateMedia({ media: 'screen' })
-    await setExportMode(page, true)
 
     try {
       await waitForVisualStability(page)
@@ -288,7 +280,7 @@ export class PreviewSessionManager {
     } catch (error) {
       throw new PreviewSessionError(500, 'pdf_generation_failed', `Failed to generate PDF: ${String(error)}`)
     } finally {
-      await setExportMode(page, false)
+      await page.close().catch(() => undefined)
     }
   }
 

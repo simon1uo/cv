@@ -12,16 +12,7 @@ describe('App', () => {
     URL.createObjectURL = vi.fn(() => 'blob:mock-pdf')
     URL.revokeObjectURL = vi.fn()
     HTMLAnchorElement.prototype.click = vi.fn()
-    global.fetch = vi.fn(async (input) => {
-      const url = String(input)
-
-      if (url === '/api/preview-session') {
-        return new Response(JSON.stringify({ status: 'ready' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      }
-
+    global.fetch = vi.fn(async () => {
       const pdfBlob = new Blob(['fake pdf'], { type: 'application/pdf' })
       return new Response(pdfBlob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
     }) as typeof fetch
@@ -35,7 +26,7 @@ describe('App', () => {
     vi.restoreAllMocks()
   })
 
-  test('exports the current preview route through the local PDF API', async () => {
+  test('exports the current preview snapshot through the local PDF API', async () => {
     render(<App />)
     const resumePage = screen.getByLabelText('A4 简历页面')
 
@@ -49,7 +40,7 @@ describe('App', () => {
     const downloadButton = screen.getByRole('button', { name: /导出 pdf/i })
     fireEvent.click(downloadButton)
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
 
     const exportCall = vi
       .mocked(global.fetch)
@@ -66,10 +57,11 @@ describe('App', () => {
       'Content-Type': 'application/json',
       'X-Preview-Origin': window.location.origin,
     })
-    expect(payload.previewPath).toBe('/')
+    expect(payload.baseHref).toBe(window.location.href)
     expect(payload.title).toBe('张明远-resume')
-    expect(payload.html).toBeUndefined()
-    expect(payload.styles).toBeUndefined()
+    expect(payload.html).toContain('data-export-root="resume"')
+    expect(payload.html).toContain(resumeData.basics.name)
+    expect(typeof payload.styles).toBe('string')
     expect(URL.createObjectURL).toHaveBeenCalled()
   })
 
@@ -86,6 +78,23 @@ describe('App', () => {
       const savedDraft = JSON.parse(String(window.localStorage.getItem('resume-workspace-draft')))
       expect(savedDraft.basics.name).toBe('李清河')
     })
+  })
+
+  test('exports edited real-time content instead of the initial draft', async () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('姓名'), { target: { value: '李清河' } })
+    fireEvent.click(screen.getByRole('button', { name: /导出 pdf/i }))
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+
+    const exportCall = vi
+      .mocked(global.fetch)
+      .mock.calls.find(([url]) => String(url) === '/api/export-pdf')
+    const payload = JSON.parse(String(exportCall?.[1]?.body))
+
+    expect(payload.html).toContain('李清河')
+    expect(payload.html).not.toContain('张明远')
   })
 
   test('loads the existing local draft and can reset to defaults', async () => {

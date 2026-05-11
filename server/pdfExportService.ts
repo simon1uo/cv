@@ -7,8 +7,10 @@ export const PDF_EXPORT_ENDPOINT = '/api/export-pdf'
 export const PREVIEW_SESSION_ENDPOINT = '/api/preview-session'
 
 export type ExportPdfPayload = {
-  previewPath?: string
   title?: string
+  html?: string
+  styles?: string
+  baseHref?: string
 }
 
 type ReadyPreviewPayload = {
@@ -52,17 +54,19 @@ function parseJsonPayload<T>(rawBody: string) {
 export function parseExportPayload(rawBody: string) {
   const payload = parseJsonPayload<ExportPdfPayload>(rawBody)
 
-  if (!payload.previewPath || typeof payload.previewPath !== 'string') {
-    throw new PreviewSessionError(400, 'preview_path_required', 'previewPath is required.')
+  if (!payload.html || typeof payload.html !== 'string') {
+    throw new PreviewSessionError(400, 'html_required', 'html is required.')
   }
 
-  if (!payload.previewPath.startsWith('/')) {
-    throw new PreviewSessionError(400, 'preview_path_invalid', 'previewPath must start with "/".')
+  if (!payload.baseHref || typeof payload.baseHref !== 'string') {
+    throw new PreviewSessionError(400, 'base_href_required', 'baseHref is required.')
   }
 
   return {
-    previewPath: payload.previewPath,
     title: payload.title?.trim() || 'resume',
+    html: payload.html,
+    styles: typeof payload.styles === 'string' ? payload.styles : '',
+    baseHref: payload.baseHref,
   }
 }
 
@@ -127,8 +131,7 @@ export function normalizeError(error: unknown): { statusCode: number; payload: E
 export async function handleExportPdf(request: IncomingMessage, response: ServerResponse) {
   const rawBody = await readRequestBody(request)
   const payload = parseExportPayload(rawBody)
-  const previewUrl = buildPreviewUrl(request.headers, payload.previewPath)
-  const pdfBuffer = await previewSessionManager.exportPdf(previewUrl)
+  const pdfBuffer = await previewSessionManager.exportHtmlPdf(payload)
 
   response.writeHead(200, {
     'Content-Type': 'application/pdf',
