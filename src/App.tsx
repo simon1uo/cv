@@ -29,15 +29,15 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
+    <main className="min-h-screen p-[28px_24px_48px] box-border print:p-0">
+      <header className="max-w-[1280px] w-full mx-auto flex justify-between items-end gap-[24px] mb-[20px] print:hidden">
         <div>
-          <p className="shell-kicker">Resume Workspace</p>
-          <h1>参考稿样式重构预览</h1>
+          <p className="m-[0_0_6px] font-semibold text-[0.76rem] leading-none font-mono tracking-[0.18em] uppercase text-[var(--accent)]">Resume Workspace</p>
+          <h1 className="m-0 text-[clamp(1.7rem,2.1vw,2.4rem)] leading-none tracking-[-0.03em]">参考稿样式重构预览</h1>
         </div>
         <button
           type="button"
-          className="print-button"
+          className="inline-flex items-center justify-center min-h-[42px] px-[18px] border border-[color-mix(in_oklch,var(--accent)_42%,var(--border)_58%)] bg-[linear-gradient(180deg,color-mix(in_oklch,var(--surface)_76%,var(--accent-soft)_24%)_0%,color-mix(in_oklch,var(--surface)_88%,var(--bg)_12%)_100%)] text-[var(--fg)] font-semibold text-[0.9rem] leading-none cursor-pointer shadow-[0_10px_30px_color-mix(in_oklch,var(--accent)_12%,transparent)] transition-all duration-160 ease-in-out hover:-translate-y-[1px] hover:shadow-[0_16px_36px_color-mix(in_oklch,var(--accent)_18%,transparent)] hover:border-[color-mix(in_oklch,var(--accent)_58%,var(--border)_42%)] disabled:cursor-progress disabled:opacity-[0.78] disabled:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-[3px]"
           onClick={handlePdfExport}
           disabled={isExporting}
         >
@@ -46,16 +46,16 @@ function App() {
       </header>
 
       {exportError ? (
-        <p className="export-error" role="alert">
+        <p className="max-w-[1280px] w-full mx-auto mb-[18px] p-[12px_14px] border border-[color-mix(in_oklch,oklch(54%_0.18_20)_42%,var(--border)_58%)] bg-[color-mix(in_oklch,oklch(96%_0.02_20)_84%,white_16%)] text-[oklch(38%_0.12_20)] print:hidden" role="alert">
           {exportError}
         </p>
       ) : null}
 
-      <section className="workspace" aria-label="简历预览工作区">
-        <aside className="workspace-note">
-          <p className="workspace-title">Theme Notes</p>
+      <section className="max-w-[1280px] w-full mx-auto grid grid-cols-[240px_minmax(0,1fr)] max-[1180px]:grid-cols-1 gap-[24px] items-start print:block" aria-label="简历预览工作区">
+        <aside className="sticky top-[24px] max-[1180px]:static p-[18px_18px_20px] border border-[color-mix(in_oklch,var(--border)_72%,var(--accent)_28%)] bg-[linear-gradient(180deg,color-mix(in_oklch,var(--surface)_90%,var(--bg)_10%)_0%,color-mix(in_oklch,var(--surface)_84%,var(--accent-soft)_16%)_100%)] shadow-[0_20px_48px_color-mix(in_oklch,var(--fg)_9%,transparent)] print:hidden">
+          <p className="m-[0_0_10px] font-semibold text-[0.78rem] leading-none font-mono tracking-[0.18em] uppercase text-[var(--accent)]">Theme Notes</p>
           {resumeData.workspaceNotes.map((item) => (
-            <p key={item}>{item}</p>
+            <p key={item} className="m-0 [&+p]:mt-[10px]">{item}</p>
           ))}
         </aside>
 

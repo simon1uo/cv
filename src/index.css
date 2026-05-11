@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   --bg: oklch(96% 0.008 252);
   --surface: oklch(99.1% 0.002 255);
