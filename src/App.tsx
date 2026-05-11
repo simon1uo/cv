@@ -456,102 +456,98 @@ function App() {
             </header>
 
             <section className="bottom">
-              <div className="column">
-                <section className="section">
-                  <div className="section-title">
-                    <span className="section-index">01</span>
-                    <h2>工作经历</h2>
-                  </div>
+              <section className="section">
+                <div className="section-title">
+                  <span className="section-index">01</span>
+                  <h2>工作经历</h2>
+                </div>
 
-                  <div className="entry-list">
-                    {draft.experience.map((item) => (
-                      <article className="entry" key={`${item.company}-${item.period}`}>
-                        <div className="entry-head">
-                          <div className="role-line">
-                            <div className="role">{item.role}</div>
-                            <div className="company">@ {item.company}</div>
-                          </div>
-                          <div className="period">{item.period}</div>
+                <div className="entry-list">
+                  {draft.experience.map((item) => (
+                    <article className="entry" key={`${item.company}-${item.period}`}>
+                      <div className="entry-head">
+                        <div className="role-line">
+                          <div className="role">{item.role}</div>
+                          <div className="company">@ {item.company}</div>
                         </div>
+                        <div className="period">{item.period}</div>
+                      </div>
 
-                        <MarkdownContent
-                          className="markdown-content markdown-bullets"
-                          content={item.bulletsMarkdown}
-                        />
-                      </article>
-                    ))}
-                  </div>
-                </section>
+                      <MarkdownContent
+                        className="markdown-content markdown-bullets"
+                        content={item.bulletsMarkdown}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-                <section className="section">
-                  <div className="section-title">
-                    <span className="section-index">02</span>
-                    <h2>代表项目</h2>
-                  </div>
+              <section className="section">
+                <div className="section-title">
+                  <span className="section-index">02</span>
+                  <h2>代表项目</h2>
+                </div>
 
-                  <div className="project-list">
-                    {draft.projects.map((project) => (
-                      <article className="project" key={project.name}>
-                        <div className="project-head">
-                          <div className="project-name">{project.name}</div>
-                          <div className="project-kind">{project.kind}</div>
-                        </div>
-                        <MarkdownContent
-                          className="entry-copy markdown-content markdown-copy"
-                          content={project.summaryMarkdown}
-                        />
-                        <MarkdownContent
-                          className="markdown-content markdown-bullets"
-                          content={project.bulletsMarkdown}
-                        />
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              </div>
+                <div className="project-list">
+                  {draft.projects.map((project) => (
+                    <article className="project" key={project.name}>
+                      <div className="project-head">
+                        <div className="project-name">{project.name}</div>
+                        <div className="project-kind">{project.kind}</div>
+                      </div>
+                      <MarkdownContent
+                        className="entry-copy markdown-content markdown-copy"
+                        content={project.summaryMarkdown}
+                      />
+                      <MarkdownContent
+                        className="markdown-content markdown-bullets"
+                        content={project.bulletsMarkdown}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-              <div className="column">
-                <section className="section">
-                  <div className="section-title">
-                    <span className="section-index">03</span>
-                    <h2>核心能力</h2>
-                  </div>
+              <section className="section">
+                <div className="section-title">
+                  <span className="section-index">03</span>
+                  <h2>核心能力</h2>
+                </div>
 
-                  <div className="stack-list">
-                    {draft.skills.map((skill) => (
-                      <article className="skill-block" key={skill.title}>
-                        <h3 className="skill-title">{skill.title}</h3>
-                        <div className="top-tags">
-                          {skill.items.map((item) => (
-                            <span className="tag" key={item}>
-                              {item}
-                            </span>
-                          ))}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
+                <div className="stack-list">
+                  {draft.skills.map((skill) => (
+                    <article className="skill-block" key={skill.title}>
+                      <h3 className="skill-title">{skill.title}</h3>
+                      <div className="top-tags">
+                        {skill.items.map((item) => (
+                          <span className="tag" key={item}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-                <section className="section">
-                  <div className="section-title">
-                    <span className="section-index">04</span>
-                    <h2>教育背景</h2>
-                  </div>
+              <section className="section">
+                <div className="section-title">
+                  <span className="section-index">04</span>
+                  <h2>教育背景</h2>
+                </div>
 
-                  <div className="callout">
-                    <div className="stack">
-                      <strong>{draft.education.school}</strong>
-                    </div>
-                    <div className="stack">{draft.education.degree}</div>
-                    <div className="note">{draft.education.period}</div>
-                    <MarkdownContent
-                      className="markdown-content markdown-copy"
-                      content={draft.education.note}
-                    />
+                <div className="callout">
+                  <div className="stack">
+                    <strong>{draft.education.school}</strong>
                   </div>
-                </section>
-              </div>
+                  <div className="stack">{draft.education.degree}</div>
+                  <div className="note">{draft.education.period}</div>
+                  <MarkdownContent
+                    className="markdown-content markdown-copy"
+                    content={draft.education.note}
+                  />
+                </div>
+              </section>
             </section>
           </main>
         </article>

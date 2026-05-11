@@ -285,7 +285,7 @@
 
 .topband {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.3fr) 32mm;
+  grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.3fr) 32mm;
   gap: 5mm;
   padding: 11mm 12mm 7mm;
   border-bottom: 1px solid var(--border);
@@ -306,8 +306,8 @@
 
 .bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.92fr);
-  gap: 7mm;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4.4mm;
   padding: 7mm 12mm 10mm;
   overflow: hidden;
 }
@@ -523,13 +523,6 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
-}
-
-.column {
-  display: grid;
-  gap: 4.4mm;
-  align-content: start;
-  min-height: 0;
 }
 
 .section {
