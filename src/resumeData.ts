@@ -29,6 +29,7 @@ export type ResumeData = {
     status: string
   }
   highlights: string[]
+  summary: string
   experience: ResumeExperienceItem[]
   projects: ResumeProjectItem[]
   skills: ResumeSkillBlock[]
@@ -45,6 +46,7 @@ export function cloneResumeData(data: ResumeData): ResumeData {
   return {
     basics: { ...data.basics },
     highlights: [...data.highlights],
+    summary: data.summary,
     experience: data.experience.map((item) => ({ ...item })),
     projects: data.projects.map((item) => ({ ...item })),
     skills: data.skills.map((item) => ({ ...item, items: [...item.items] })),
@@ -65,6 +67,8 @@ export const resumeData: ResumeData = {
     status: '在职 · 两周内可到岗',
   },
   highlights: ['前端架构', '设计系统', 'AI 工作流'],
+  summary:
+    '关注产品体验、复杂界面工程化与文档级排版质量，擅长在设计语言、组件体系与交付效率之间建立稳定的技术桥梁。',
   experience: [
     {
       role: '资深产品工程师',

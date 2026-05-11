@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   --font-fallback-sans: 'Helvetica Neue', 'Arial Unicode MS', sans-serif;
   --font-fallback-mono: 'SFMono-Regular', 'Consolas', monospace;

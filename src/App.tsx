@@ -116,6 +116,13 @@ function App() {
     }))
   }
 
+  function updateSummary(value: string) {
+    setDraft((current) => ({
+      ...current,
+      summary: value,
+    }))
+  }
+
   function updateExperienceField(
     index: number,
     field: keyof ResumeData['experience'][number],
@@ -205,11 +212,13 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
+    <main className="min-h-screen box-border p-[28px_24px_48px] print:p-0">
+      <header className="mx-auto mb-[20px] flex w-full max-w-[1280px] items-end justify-between gap-[24px] print:hidden">
         <div>
           <p className="shell-kicker">Resume Workspace</p>
-          <h1>参考稿样式重构预览</h1>
+          <h1 className="m-0 text-[clamp(1.7rem,2.1vw,2.4rem)] leading-none tracking-[-0.03em]">
+            参考稿样式重构预览
+          </h1>
         </div>
         <button
           type="button"
@@ -222,13 +231,16 @@ function App() {
       </header>
 
       {exportError ? (
-        <p className="export-error" role="alert">
+        <p className="export-error print:hidden" role="alert">
           {exportError}
         </p>
       ) : null}
 
-      <section className="workspace" aria-label="简历预览工作区">
-        <aside className="workspace-note workspace-editor" aria-label="简历编辑面板">
+      <section
+        className="mx-auto grid w-full max-w-[1280px] grid-cols-[minmax(280px,360px)_minmax(0,1fr)] items-start gap-[24px] max-[1180px]:grid-cols-1 print:block"
+        aria-label="简历预览工作区"
+      >
+        <aside className="workspace-note workspace-editor print:hidden" aria-label="简历编辑面板">
           <div className="editor-header">
             <div>
               <p className="workspace-title">Resume Editor</p>
@@ -306,6 +318,14 @@ function App() {
                   rows={4}
                   value={formatLineList(draft.highlights)}
                   onChange={(event) => updateHighlights(event.target.value)}
+                />
+              </label>
+              <label className="editor-field">
+                <span>摘要</span>
+                <textarea
+                  rows={4}
+                  value={draft.summary}
+                  onChange={(event) => updateSummary(event.target.value)}
                 />
               </label>
             </section>
@@ -500,6 +520,8 @@ function App() {
                       <div className="value">{draft.basics.status}</div>
                     </div>
                   </div>
+
+                  <p className="summary">{draft.summary}</p>
 
                   <div className="top-tags" aria-label="能力标签">
                     <span className="tag">{draft.basics.location}</span>
