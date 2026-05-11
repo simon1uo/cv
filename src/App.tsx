@@ -278,7 +278,7 @@ function App() {
             <section className="editor-section">
               <h2 className="editor-section-title">工作经历</h2>
               {draft.experience.map((item, index) => (
-                <div className="editor-card" key={`${item.company}-${item.period}`}>
+                <div className="editor-card" key={`experience-${index}`}>
                   <div className="editor-card-title">经历 {index + 1}</div>
                   <label className="editor-field">
                     <span>职位</span>
@@ -320,7 +320,7 @@ function App() {
             <section className="editor-section">
               <h2 className="editor-section-title">代表项目</h2>
               {draft.projects.map((item, index) => (
-                <div className="editor-card" key={item.name}>
+                <div className="editor-card" key={`project-${index}`}>
                   <div className="editor-card-title">项目 {index + 1}</div>
                   <label className="editor-field">
                     <span>项目名称</span>
@@ -363,7 +363,7 @@ function App() {
             <section className="editor-section">
               <h2 className="editor-section-title">核心能力</h2>
               {draft.skills.map((item, index) => (
-                <div className="editor-card" key={item.title}>
+                <div className="editor-card" key={`skill-${index}`}>
                   <div className="editor-card-title">能力组 {index + 1}</div>
                   <label className="editor-field">
                     <span>标题</span>
