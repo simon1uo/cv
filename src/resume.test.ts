@@ -10,6 +10,8 @@ describe('resumeData', () => {
     expect(resumeData.highlights).toHaveLength(3)
     expect(resumeData.experience).toHaveLength(2)
     expect(resumeData.projects[0].name).toContain('简历工作台')
+    expect(resumeData.experience[0].bulletsMarkdown).toContain('- 负责内部平台')
+    expect(resumeData.projects[0].summaryMarkdown).toContain('**视觉一致性**')
     expect(resumeData.skills[0].title).toBe('前端工程')
   })
 })
