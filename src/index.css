@@ -22,9 +22,6 @@
   line-height: 1.5;
   font-weight: 400;
   color: var(--fg);
-  background:
-    radial-gradient(circle at top, color-mix(in oklch, var(--accent) 12%, transparent), transparent 32%),
-    linear-gradient(180deg, color-mix(in oklch, var(--bg) 82%, white 18%) 0%, color-mix(in oklch, var(--bg) 90%, var(--accent-soft) 10%) 100%);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -65,8 +62,7 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
-  background: color-mix(in oklch, var(--bg) 82%, white 18%);
+  min-width: 320px; 
 }
 
 
