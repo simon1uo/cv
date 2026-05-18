@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import './App.css'
 import { buildExportStyles } from './exportStyles'
 import { exportResumePdf } from './pdfExport'
 import { ResumePage } from './ResumePage'
-import { cloneResumeData, resumeData, type ResumeData } from './resumeData'
+import {
+  cloneResumeData,
+  resumeData,
+  type ResumeData,
+  type ResumeSectionVisibility,
+} from './resumeData'
 
 const RESUME_DRAFT_STORAGE_KEY = 'resume-workspace-draft'
+const RESUME_JSON_EXPORT_VERSION = 1
 const A4_PAGE_WIDTH_PX = (210 / 25.4) * 96
 const EDITOR_LABEL_CLASS =
   'grid gap-[6px]'
@@ -15,6 +21,30 @@ const EDITOR_INPUT_CLASS =
   'w-full resize-y border border-[color-mix(in_oklch,var(--border)_72%,var(--accent)_28%)] bg-[color-mix(in_oklch,white_66%,var(--surface)_34%)] px-[12px] py-[10px] font-[var(--font-body-cjk)] text-[0.9rem] leading-[1.45] text-[var(--fg)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2'
 const EDITOR_CARD_CLASS =
   'grid gap-[10px] border border-[color-mix(in_oklch,var(--border)_82%,var(--accent)_18%)] bg-[color-mix(in_oklch,var(--surface)_88%,var(--bg)_12%)] p-[12px]'
+const SECTION_VISIBILITY_CONTROLS: Array<{
+  field: keyof ResumeSectionVisibility
+  label: string
+}> = [
+  { field: 'skills', label: '专业技能' },
+  { field: 'experience', label: '工作经历' },
+  { field: 'projects', label: '项目经历' },
+  { field: 'education', label: '教育经历' },
+]
+const RESUME_DRAFT_KEYS = [
+  'basics',
+  'visibleSections',
+  'technologies',
+  'skillsMarkdown',
+  'experience',
+  'projects',
+  'education',
+]
+
+type ResumeJsonExport = {
+  version: typeof RESUME_JSON_EXPORT_VERSION
+  exportedAt: string
+  data: ResumeData
+}
 
 function createDefaultDraft() {
   return cloneResumeData(resumeData)
@@ -31,6 +61,139 @@ function formatLineList(items: string[]) {
   return items.join('\n')
 }
 
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+}
+
+function asString(value: unknown, fallback: string) {
+  return typeof value === 'string' ? value : fallback
+}
+
+function asStringList(value: unknown, fallback: string[]) {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+    ? value
+    : fallback
+}
+
+function asBoolean(value: unknown, fallback: boolean) {
+  return typeof value === 'boolean' ? value : fallback
+}
+
+function slugifyFilenamePart(value: string, fallback: string) {
+  const slug = value.trim().toLowerCase().replace(/\s+/g, '-')
+  return slug || fallback
+}
+
+function hasResumeDraftShape(value: unknown) {
+  const source = asObject(value)
+  return RESUME_DRAFT_KEYS.some((key) => key in source)
+}
+
+function unwrapResumeJsonImport(value: unknown) {
+  const source = asObject(value)
+
+  if ('data' in source) {
+    if (!hasResumeDraftShape(source.data)) {
+      throw new Error('JSON 文件缺少可导入的简历 data。')
+    }
+
+    return source.data
+  }
+
+  if (!hasResumeDraftShape(value)) {
+    throw new Error('JSON 文件不是可导入的简历数据。')
+  }
+
+  return value
+}
+
+function triggerJsonDownload(payload: ResumeJsonExport, filename: string) {
+  const jsonBlob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
+    type: 'application/json;charset=utf-8',
+  })
+  const blobUrl = URL.createObjectURL(jsonBlob)
+  const link = document.createElement('a')
+
+  link.href = blobUrl
+  link.download = filename
+  link.click()
+
+  URL.revokeObjectURL(blobUrl)
+}
+
+function normalizeResumeDraft(value: unknown): ResumeData {
+  const source = asObject(value)
+  const basics = asObject(source.basics)
+  const visibleSections = asObject(source.visibleSections)
+  const fallback = resumeData
+
+  return cloneResumeData({
+    basics: {
+      name: asString(basics.name, fallback.basics.name),
+      role: asString(basics.role, fallback.basics.role),
+      phone: asString(basics.phone, fallback.basics.phone),
+      email: asString(basics.email, fallback.basics.email),
+      github: asString(basics.github ?? basics.links, fallback.basics.github),
+      website: asString(
+        basics.website ?? basics.homepage ?? basics.personalWebsite,
+        fallback.basics.website,
+      ),
+      educationStatus: asString(
+        basics.educationStatus ?? basics.status,
+        fallback.basics.educationStatus,
+      ),
+      englishName: asString(
+        basics.englishName ?? basics.experienceLabel ?? basics.eyebrow,
+        fallback.basics.englishName,
+      ),
+    },
+    visibleSections: {
+      skills: asBoolean(visibleSections.skills, fallback.visibleSections.skills),
+      experience: asBoolean(visibleSections.experience, fallback.visibleSections.experience),
+      projects: asBoolean(visibleSections.projects, fallback.visibleSections.projects),
+      education: asBoolean(visibleSections.education, fallback.visibleSections.education),
+    },
+    technologies: asStringList(source.technologies ?? source.highlights, fallback.technologies),
+    skillsMarkdown: asString(
+      source.skillsMarkdown,
+      fallback.skillsMarkdown,
+    ),
+    experience: Array.isArray(source.experience)
+      ? source.experience.map((item, index) => {
+          const experience = asObject(item)
+          const defaultItem = fallback.experience[index] ?? fallback.experience[0]
+
+          return {
+            role: asString(experience.role, defaultItem.role),
+            company: asString(experience.company, defaultItem.company),
+            period: asString(experience.period, defaultItem.period),
+            bulletsMarkdown: asString(experience.bulletsMarkdown, defaultItem.bulletsMarkdown),
+          }
+        })
+      : fallback.experience,
+    projects: Array.isArray(source.projects)
+      ? source.projects.map((item, index) => {
+          const project = asObject(item)
+          const defaultItem = fallback.projects[index] ?? fallback.projects[0]
+
+          return {
+            name: asString(project.name, defaultItem.name),
+            role: asString(project.role ?? project.kind, defaultItem.role),
+            period: asString(project.period, defaultItem.period),
+            technologies: asStringList(project.technologies, defaultItem.technologies),
+            bulletsMarkdown: asString(project.bulletsMarkdown, defaultItem.bulletsMarkdown),
+          }
+        })
+      : fallback.projects,
+    education: {
+      school: asString(asObject(source.education).school, fallback.education.school),
+      degree: asString(asObject(source.education).degree, fallback.education.degree),
+      period: asString(asObject(source.education).period, fallback.education.period),
+      note: asString(asObject(source.education).note, fallback.education.note),
+    },
+  })
+}
+
 function loadResumeDraft() {
   if (typeof window === 'undefined') {
     return createDefaultDraft()
@@ -43,8 +206,8 @@ function loadResumeDraft() {
   }
 
   try {
-    const parsedDraft = JSON.parse(savedDraft) as ResumeData
-    return cloneResumeData(parsedDraft)
+    const parsedDraft = JSON.parse(savedDraft) as unknown
+    return normalizeResumeDraft(parsedDraft)
   } catch {
     return createDefaultDraft()
   }
@@ -55,6 +218,7 @@ function App() {
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [pageScale, setPageScale] = useState(1)
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null)
   const exportRootRef = useRef<HTMLElement | null>(null)
   const pageViewportRef = useRef<HTMLDivElement | null>(null)
 
@@ -103,17 +267,27 @@ function App() {
     }))
   }
 
-  function updateHighlights(value: string) {
+  function updateSectionVisibility(field: keyof ResumeSectionVisibility, value: boolean) {
     setDraft((current) => ({
       ...current,
-      highlights: parseLineList(value),
+      visibleSections: {
+        ...current.visibleSections,
+        [field]: value,
+      },
     }))
   }
 
-  function updateSummary(value: string) {
+  function updateTechnologies(value: string) {
     setDraft((current) => ({
       ...current,
-      summary: value,
+      technologies: parseLineList(value),
+    }))
+  }
+
+  function updateSkillsMarkdown(value: string) {
+    setDraft((current) => ({
+      ...current,
+      skillsMarkdown: value,
     }))
   }
 
@@ -132,7 +306,7 @@ function App() {
 
   function updateProjectField(
     index: number,
-    field: keyof ResumeData['projects'][number],
+    field: Exclude<keyof ResumeData['projects'][number], 'technologies'>,
     value: string,
   ) {
     setDraft((current) => ({
@@ -143,20 +317,11 @@ function App() {
     }))
   }
 
-  function updateSkillField(index: number, field: 'title', value: string) {
+  function updateProjectTechnologies(index: number, value: string) {
     setDraft((current) => ({
       ...current,
-      skills: current.skills.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, [field]: value } : item,
-      ),
-    }))
-  }
-
-  function updateSkillItems(index: number, value: string) {
-    setDraft((current) => ({
-      ...current,
-      skills: current.skills.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, items: parseLineList(value) } : item,
+      projects: current.projects.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, technologies: parseLineList(value) } : item,
       ),
     }))
   }
@@ -174,7 +339,45 @@ function App() {
   function handleResetDraft() {
     const nextDraft = createDefaultDraft()
     window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY)
+    setExportError('')
     setDraft(nextDraft)
+  }
+
+  function handleJsonExport() {
+    setExportError('')
+    triggerJsonDownload(
+      {
+        version: RESUME_JSON_EXPORT_VERSION,
+        exportedAt: new Date().toISOString(),
+        data: cloneResumeData(draft),
+      },
+      `${slugifyFilenamePart(draft.basics.name, 'resume')}-resume-data.json`,
+    )
+  }
+
+  function handleJsonImportClick() {
+    setExportError('')
+    jsonFileInputRef.current?.click()
+  }
+
+  async function handleJsonImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (!file) {
+      return
+    }
+
+    try {
+      const fileContents = await file.text()
+      const parsedJson = JSON.parse(fileContents) as unknown
+      const importedDraft = normalizeResumeDraft(unwrapResumeJsonImport(parsedJson))
+
+      setDraft(importedDraft)
+      setExportError('')
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'JSON 导入失败。')
+    }
   }
 
   async function handlePdfExport() {
@@ -242,30 +445,68 @@ function App() {
             <div>
               <p className="m-[0_0_10px] font-mono text-[0.78rem] leading-none tracking-[0.18em] text-[var(--accent)] uppercase">
                 Editor
-              </p>   
-              <button
-                type="button"
-                className="min-h-[38px] justify-self-start border border-[color-mix(in_oklch,var(--accent)_34%,var(--border)_66%)] bg-transparent px-[14px] font-semibold text-[0.84rem] leading-none text-[var(--fg)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
-                onClick={handleResetDraft}
-              >
-                重置草稿
-              </button>
+              </p>
+              <div className="flex flex-wrap gap-[8px]">
+                <button
+                  type="button"
+                  className="min-h-[38px] justify-self-start border border-[color-mix(in_oklch,var(--accent)_34%,var(--border)_66%)] bg-transparent px-[14px] font-semibold text-[0.84rem] leading-none text-[var(--fg)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
+                  onClick={handleResetDraft}
+                >
+                  重置草稿
+                </button>
+                <button
+                  type="button"
+                  className="min-h-[38px] justify-self-start border border-[color-mix(in_oklch,var(--accent)_34%,var(--border)_66%)] bg-transparent px-[14px] font-semibold text-[0.84rem] leading-none text-[var(--fg)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
+                  onClick={handleJsonExport}
+                >
+                  导出 JSON
+                </button>
+                <button
+                  type="button"
+                  className="min-h-[38px] justify-self-start border border-[color-mix(in_oklch,var(--accent)_34%,var(--border)_66%)] bg-transparent px-[14px] font-semibold text-[0.84rem] leading-none text-[var(--fg)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
+                  onClick={handleJsonImportClick}
+                >
+                  导入 JSON
+                </button>
+                <input
+                  ref={jsonFileInputRef}
+                  className="hidden"
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleJsonImport}
+                />
+              </div>
             </div>
           </div>
 
           <div className="grid gap-[18px]">
             <section className="grid gap-[12px]">
               <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
+                区块显示
+              </h2>
+              <div className="editor-switch-grid">
+                {SECTION_VISIBILITY_CONTROLS.map((item) => (
+                  <label className="editor-switch" key={item.field}>
+                    <input
+                      type="checkbox"
+                      checked={draft.visibleSections[item.field]}
+                      onChange={(event) =>
+                        updateSectionVisibility(item.field, event.target.checked)
+                      }
+                    />
+                    <span className="editor-switch-track" aria-hidden="true">
+                      <span className="editor-switch-thumb"></span>
+                    </span>
+                    <span className="editor-switch-text">{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            <section className="grid gap-[12px]">
+              <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
                 基础信息
               </h2>
-              <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>Eyebrow</span>
-                <input
-                  className={EDITOR_INPUT_CLASS}
-                  value={draft.basics.eyebrow}
-                  onChange={(event) => updateBasicsField('eyebrow', event.target.value)}
-                />
-              </label>
               <label className={EDITOR_LABEL_CLASS}>
                 <span className={EDITOR_CAPTION_CLASS}>姓名</span>
                 <input
@@ -275,7 +516,7 @@ function App() {
                 />
               </label>
               <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>角色</span>
+                <span className={EDITOR_CAPTION_CLASS}>目标岗位</span>
                 <input
                   className={EDITOR_INPUT_CLASS}
                   value={draft.basics.role}
@@ -283,11 +524,19 @@ function App() {
                 />
               </label>
               <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>所在地</span>
+                <span className={EDITOR_CAPTION_CLASS}>英文名</span>
                 <input
                   className={EDITOR_INPUT_CLASS}
-                  value={draft.basics.location}
-                  onChange={(event) => updateBasicsField('location', event.target.value)}
+                  value={draft.basics.englishName}
+                  onChange={(event) => updateBasicsField('englishName', event.target.value)}
+                />
+              </label>
+              <label className={EDITOR_LABEL_CLASS}>
+                <span className={EDITOR_CAPTION_CLASS}>学历届别</span>
+                <input
+                  className={EDITOR_INPUT_CLASS}
+                  value={draft.basics.educationStatus}
+                  onChange={(event) => updateBasicsField('educationStatus', event.target.value)}
                 />
               </label>
               <div className="grid grid-cols-2 gap-[10px] max-[900px]:grid-cols-1">
@@ -309,40 +558,47 @@ function App() {
                 </label>
               </div>
               <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>链接</span>
+                <span className={EDITOR_CAPTION_CLASS}>GitHub</span>
                 <input
                   className={EDITOR_INPUT_CLASS}
-                  value={draft.basics.links}
-                  onChange={(event) => updateBasicsField('links', event.target.value)}
+                  value={draft.basics.github}
+                  onChange={(event) => updateBasicsField('github', event.target.value)}
                 />
               </label>
               <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>状态</span>
+                <span className={EDITOR_CAPTION_CLASS}>个人主页</span>
                 <input
                   className={EDITOR_INPUT_CLASS}
-                  value={draft.basics.status}
-                  onChange={(event) => updateBasicsField('status', event.target.value)}
+                  value={draft.basics.website}
+                  onChange={(event) => updateBasicsField('website', event.target.value)}
                 />
               </label>
               <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>亮点标签（每行一项）</span>
+                <span className={EDITOR_CAPTION_CLASS}>技术关键词（每行一项）</span>
                 <textarea
                   className={EDITOR_INPUT_CLASS}
                   rows={4}
-                  value={formatLineList(draft.highlights)}
-                  onChange={(event) => updateHighlights(event.target.value)}
-                />
-              </label>
-              <label className={EDITOR_LABEL_CLASS}>
-                <span className={EDITOR_CAPTION_CLASS}>摘要</span>
-                <textarea
-                  className={EDITOR_INPUT_CLASS}
-                  rows={4}
-                  value={draft.summary}
-                  onChange={(event) => updateSummary(event.target.value)}
+                  value={formatLineList(draft.technologies)}
+                  onChange={(event) => updateTechnologies(event.target.value)}
                 />
               </label>
             </section>
+
+            <section className="grid gap-[12px] border-t border-[color-mix(in_oklch,var(--border)_78%,var(--accent)_22%)] pt-[14px]">
+              <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
+                专业技能
+              </h2>
+              <label className={EDITOR_LABEL_CLASS}>
+                <span className={EDITOR_CAPTION_CLASS}>技能 Markdown</span>
+                <textarea
+                  className={EDITOR_INPUT_CLASS}
+                  rows={12}
+                  value={draft.skillsMarkdown}
+                  onChange={(event) => updateSkillsMarkdown(event.target.value)}
+                />
+              </label>
+            </section>
+
             <section className="grid gap-[12px] border-t border-[color-mix(in_oklch,var(--border)_78%,var(--accent)_22%)] pt-[14px]">
               <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
                 工作经历
@@ -395,7 +651,7 @@ function App() {
 
             <section className="grid gap-[12px] border-t border-[color-mix(in_oklch,var(--border)_78%,var(--accent)_22%)] pt-[14px]">
               <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
-                代表项目
+                项目经历
               </h2>
               {draft.projects.map((item, index) => (
                 <div className={EDITOR_CARD_CLASS} key={`project-${index}`}>
@@ -411,24 +667,32 @@ function App() {
                     />
                   </label>
                   <label className={EDITOR_LABEL_CLASS}>
-                    <span className={EDITOR_CAPTION_CLASS}>项目类型</span>
+                    <span className={EDITOR_CAPTION_CLASS}>角色</span>
                     <input
                       className={EDITOR_INPUT_CLASS}
-                      value={item.kind}
-                      onChange={(event) => updateProjectField(index, 'kind', event.target.value)}
+                      value={item.role}
+                      onChange={(event) => updateProjectField(index, 'role', event.target.value)}
                     />
                   </label>
-                  <label className={EDITOR_LABEL_CLASS}>
-                    <span className={EDITOR_CAPTION_CLASS}>摘要 Markdown</span>
-                    <textarea
-                      className={EDITOR_INPUT_CLASS}
-                      rows={5}
-                      value={item.summaryMarkdown}
-                      onChange={(event) =>
-                        updateProjectField(index, 'summaryMarkdown', event.target.value)
-                      }
-                    />
-                  </label>
+                  <div className="grid grid-cols-2 gap-[10px] max-[900px]:grid-cols-1">
+                    <label className={EDITOR_LABEL_CLASS}>
+                      <span className={EDITOR_CAPTION_CLASS}>时间</span>
+                      <input
+                        className={EDITOR_INPUT_CLASS}
+                        value={item.period}
+                        onChange={(event) => updateProjectField(index, 'period', event.target.value)}
+                      />
+                    </label>
+                    <label className={EDITOR_LABEL_CLASS}>
+                      <span className={EDITOR_CAPTION_CLASS}>技术栈（每行一项）</span>
+                      <textarea
+                        className={EDITOR_INPUT_CLASS}
+                        rows={4}
+                        value={formatLineList(item.technologies)}
+                        onChange={(event) => updateProjectTechnologies(index, event.target.value)}
+                      />
+                    </label>
+                  </div>
                   <label className={EDITOR_LABEL_CLASS}>
                     <span className={EDITOR_CAPTION_CLASS}>要点 Markdown</span>
                     <textarea
@@ -438,36 +702,6 @@ function App() {
                       onChange={(event) =>
                         updateProjectField(index, 'bulletsMarkdown', event.target.value)
                       }
-                    />
-                  </label>
-                </div>
-              ))}
-            </section>
-
-            <section className="grid gap-[12px] border-t border-[color-mix(in_oklch,var(--border)_78%,var(--accent)_22%)] pt-[14px]">
-              <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
-                核心能力
-              </h2>
-              {draft.skills.map((item, index) => (
-                <div className={EDITOR_CARD_CLASS} key={`skill-${index}`}>
-                  <div className="m-0 font-[var(--font-display-cjk)] text-[0.92rem] tracking-[-0.02em]">
-                    能力组 {index + 1}
-                  </div>
-                  <label className={EDITOR_LABEL_CLASS}>
-                    <span className={EDITOR_CAPTION_CLASS}>标题</span>
-                    <input
-                      className={EDITOR_INPUT_CLASS}
-                      value={item.title}
-                      onChange={(event) => updateSkillField(index, 'title', event.target.value)}
-                    />
-                  </label>
-                  <label className={EDITOR_LABEL_CLASS}>
-                    <span className={EDITOR_CAPTION_CLASS}>标签（每行一项）</span>
-                    <textarea
-                      className={EDITOR_INPUT_CLASS}
-                      rows={4}
-                      value={formatLineList(item.items)}
-                      onChange={(event) => updateSkillItems(index, event.target.value)}
                     />
                   </label>
                 </div>
@@ -513,23 +747,13 @@ function App() {
               </label>
             </section>
 
-            <section className="grid gap-[12px] border-t border-[color-mix(in_oklch,var(--border)_78%,var(--accent)_22%)] pt-[14px]">
-              <h2 className="m-0 font-[var(--font-display-cjk)] text-[1.02rem] tracking-[-0.02em]">
-                说明
-              </h2>
-              {draft.workspaceNotes.map((item) => (
-                <p key={item} className="m-0 text-[0.88rem] leading-[1.45] text-[var(--muted)] [&+p]:mt-[8px]">
-                  {item}
-                </p>
-              ))}
-            </section>
           </div>
         </aside>
 
         <div
           ref={pageViewportRef}
           className="page-preview"
-          style={{ '--page-scale': String(pageScale) } as React.CSSProperties}
+          style={{ '--page-scale': String(pageScale) } as CSSProperties}
         >
           <ResumePage ref={exportRootRef} data={draft} />
         </div>
